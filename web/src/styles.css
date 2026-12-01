@@ -144,3 +144,10 @@ button {
     padding: 6px 10px;
 }
 
+.toggle-on{
+    background-color: #69dc00;
+}
+
+.toggle-off{
+    background-color: darkred;
+}

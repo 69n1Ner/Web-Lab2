@@ -12,31 +12,31 @@
 </div>
 <div id="drawings">
     <canvas class="graphic" id="graphic" width="500" height="500"></canvas>
-    <form id="graph-form" enctype="application/x-www-form-urlencoded">
+    <form id="graph-form" action="/fcgi-bin/" method="post" enctype="application/x-www-form-urlencoded">
 
-        <p><label>Изменение X:
-            <input type="text" id="data-x" required pattern="-?\d+([.,]\d+)?" inputmode="decimal"
-                   title="Число от -5 до 5" placeholder="Введите число...">
-        </label></p>
-
-        <fieldset id="data-y">
-            <legend>Изменение Y:</legend>
+        <fieldset id="data-x">
+            <legend>X changes</legend>
             <div class="negative">
-                <label><input type="checkbox" name="data-y" value="-1">-1</label>
-                <label><input type="checkbox" name="data-y" value="-2">-2</label>
-                <label><input type="checkbox" name="data-y" value="-3">-3</label>
-                <label><input type="checkbox" name="data-y" value="-4">-4</label>
+                <button type="button" name="data-x" value="-5">-5</button>
+                <button type="button" name="data-x" value="-4">-4</button>
+                <button type="button" name="data-x" value="-3">-3</button>
+                <button type="button" name="data-x" value="-2">-2</button>
+                <button type="button" name="data-x" value="-1">-1</button>
             </div>
             <div class="zero">
-                <label><input type="checkbox" name="data-y" value="0">0</label>
+                <button type="button" name="data-x" value="0">0</button>
             </div>
             <div class="positive">
-                <label><input type="checkbox" name="data-y" value="1">1</label>
-                <label><input type="checkbox" name="data-y" value="2">2</label>
-                <label><input type="checkbox" name="data-y" value="3">3</label>
-                <label><input type="checkbox" name="data-y" value="4">4</label>
+                <button type="button" name="data-x" value="1">1</button>
+                <button type="button" name="data-x" value="2">2</button>
+                <button type="button" name="data-x" value="3">3</button>
             </div>
         </fieldset>
+
+        <p><label>Изменение Y:
+            <input type="text" id="data-y" required pattern="-?\d+([.,]\d+)?" inputmode="decimal"
+                   title="Число от -5 до 3" placeholder="Введите число...">
+        </label></p>
 
         <p><label>Изменение R:
             <select id="data-r" required>
@@ -60,6 +60,7 @@
                 <th>R</th>
                 <th>Попадание</th>
                 <th>Дата</th>
+                <th>Посчитано за (мс)</th>
             </tr>
             </thead>
             <tbody>

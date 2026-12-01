@@ -43,12 +43,26 @@ class DefinitionError extends Error {
     }
 }
 
+class PointWrapper {
+    name = "points"
+    constructor(points) {
+        this.points = points;
+    }
+}
+
 class Point {
-    constructor(x, y, r, time = new Date().toISOString()) {
+    date;
+    scriptTime;
+    isHit;
+    constructor(x, y, r) {
         this.x = x;
         this.y = y;
         this.r = r;
-        this.time = time;
+    }
+
+    static from(x, y, r, hit, date, scriptTime) {
+        let point = new Point(x,y,r);
+        return point.setDate(date).setScriptTime(scriptTime).setHit(hit);
     }
 
     equalsXY(other) {
@@ -58,43 +72,77 @@ class Point {
         } else throw new TypeError(`${other} must be a Point`);
     }
 
-    isHit(r = this.r) {
+    isHitFunc(r = this.r) {
         const x = this.x;
         const y = this.y;
-        if (x >= 0 && y >= 0) {
-            return x + y <= r;
-        }
-        if (x <= 0 && y <= 0) {
-            return x >= -r && y >= -r;
-        }
-        if (x >= 0 && y <= 0) {
-            return x * x + y * y <= (r / 2) * (r / 2);
-        }
-        return false;
+
+        if (x >= 0 && y<= 0){
+            return x - y <= r;
+        }else if (x <= 0 && y >= 0){
+            return x*x + y*y <= (r/2) * (r/2);
+        } else if (x <= 0 && y <= 0) {
+            return x >= -r && y >= -r/2;
+        } else return false;
+
     }
 
+    setDate(value) {
+        this.date = typeof value === "number" ? value : Date.parse(value);
+        return this;
+    }
+
+    setScriptTime(scriptTime) {
+        this.scriptTime = scriptTime;
+        return this;
+    }
+
+    setHit(hit) {
+        this.isHit = hit;
+        return this;
+    }
 }
 
 class Canvas {
+    localStoragePoolName = "points-1";
+    X_VALUES = [-5, -4, -3, -2, -1, 0, 1, 2, 3];
+    R_VALUES = [1, 1.5, 2, 2.5, 3];
+    Y_MIN = -5;
+    Y_MAX = 3;
     constructor(canvas) {
         this.SIZE = canvas.width;
         this.CENTER = this.SIZE / 2;
-        this.scale = this.SIZE / 7;
+        this.scale = this.SIZE / 7; // todo можно менять, если точки вылезают за область видимости
         this.R = this.loadR();
         this.points_pool = this.loadPoints();
         this.table = new ResultTable(this.points_pool);
         this.redraw(canvas, this.R, this.points_pool);
 
         const form = document.querySelector('form');
+        const xButtons = form.querySelectorAll('button[name="data-x"]');
+
+        for (const button of xButtons) {
+            button.classList.add('toggle-off');
+            button.addEventListener('click', (e) => {
+                this.toggleButton(e.target);
+            })
+        }
+
         form.addEventListener('submit', (event) => {
             event.preventDefault();
-            const strX = document.getElementById("data-x").value;
-            const listY = Array.from(document.querySelectorAll("input[name='data-y']:checked")).map(chbx => chbx.value);
+
+            let listX = [];
+            for (const button of xButtons) {
+                if (button.classList.contains('toggle-on')) {
+                    listX.push(button.value);
+                }
+            }
+            const strY = document.getElementById("data-y").value;
             const strR = document.getElementById("data-r").value;
 
-            this.validate(strR, strX, listY)
-                .then(data => this.createPoints(...data))
-                .then(([points, r]) => {
+            this.validate(strR, listX, strY)
+                .then(data => this.send(...data))
+                .then(response => this.createPointsFromResponse(response))
+                .then(([points,r]) => {
                     this.table.addPoints(points);
                     this.redraw(canvas, r, this.points_pool);
                 })
@@ -110,12 +158,22 @@ class Canvas {
         this.buttonRgbShadow(0, document.querySelector(".rgb-box"));
     }
 
+    toggleButton(button) {
+        if ( button.classList.contains("toggle-on")) {
+            button.classList.toggle("toggle-on",false);
+            button.classList.toggle("toggle-off",true);
+        } else {
+            button.classList.toggle("toggle-on",true);
+            button.classList.toggle("toggle-off",false);
+        }
+    }
+
     buttonRgbShadow(angle, button) {
-        angle = angle === 360 ? 0 : angle + 7;
+        angle = angle === 360 ? 0 : angle + 4;
         setTimeout(() => {
             button.style.boxShadow = `1px 1px hsl(${angle} 100% 50%)`;
             this.buttonRgbShadow(angle, button);
-        }, 150);
+        }, 700);
     }
 
     drawCanvas(canvas, r) {
@@ -132,15 +190,25 @@ class Canvas {
         ctx.beginPath();
         ctx.moveTo(this.toXPix(0), this.toYPix(0));
         ctx.lineTo(this.toXPix(r), this.toYPix(0));
-        ctx.lineTo(this.toXPix(0), this.toYPix(r));
+        ctx.lineTo(this.toXPix(0), this.toYPix(-r));
         ctx.closePath();
         ctx.fill();
 
-        ctx.fillRect(this.toXPix(-r), this.toYPix(0), r * this.scale, r * this.scale);
+        ctx.fillRect(
+            this.toXPix(-r),
+            this.toYPix(0),
+            r * this.scale,
+            (r / 2) * this.scale);
 
         ctx.beginPath();
         ctx.moveTo(this.toXPix(0), this.toYPix(0));
-        ctx.arc(this.toXPix(0), this.toYPix(0), (r / 2) * this.scale, 0, Math.PI / 2);
+        ctx.arc(
+            this.toXPix(0),
+            this.toYPix(0),
+            (r / 2) * this.scale,
+            -Math.PI / 2,
+            Math.PI,
+            true);
         ctx.closePath();
         ctx.fill();
 
@@ -226,7 +294,7 @@ class Canvas {
 
                 ctx.beginPath();
                 ctx.arc(this.toXPix(point.x), this.toYPix(point.y), 3, 0, Math.PI * 2);
-                if (point.isHit(r)) {
+                if (point.isHitFunc(r)) {
                     ctx.fillStyle = "red";
                 } else {
                     ctx.fillStyle = "black";
@@ -251,7 +319,7 @@ class Canvas {
             throw new TypeError("Points must be an array");
         }
 
-        for (let i = 0; i < points.length - 1; i++) {
+        for (let i = 0; i < points.length; i++) {
             if (!(points[i] instanceof Point)) {
                 throw new TypeError(
                     `Element at index ${i} must be an instance of Point`,
@@ -262,10 +330,35 @@ class Canvas {
         return true;
     }
 
-    async createPoints(x, listY, r) {
+    createPointsFromJson(json) {
+
+    }
+    // note возможно поправить
+    async createPointsFromResponse(response) {
+        let obj = await response.json();
+
+
+        let resultPoints = [];
+        let resultR ;
+        for (let rawPoint of obj.points) {
+            if (!resultR) resultR = rawPoint.r
+            resultPoints.push(Point.from(
+                rawPoint.x,
+                rawPoint.y,
+                rawPoint.r,
+                rawPoint.isHit,
+                obj.date,
+                obj.workingTime));
+        }
+        this.points_pool.push(...resultPoints);
+        this.savePoints();
+        return [resultPoints,resultR];
+    }
+
+    async createPoints(listX, y, r) {
         let point;
         let points = [];
-        for (let y of listY) {
+        for (let x of listX) {
             point = new Point(x, y, r);
             points.push(point);
         }
@@ -283,68 +376,77 @@ class Canvas {
         return points;
     }
 
+    isValidStoredPoint(p) {
+        return p !== null
+            && typeof p === "object"
+            && this.X_VALUES.includes(p.x)
+            && Number.isFinite(p.y) && p.y >= this.Y_MIN && p.y <= this.Y_MAX
+            && this.R_VALUES.includes(p.r)
+            && typeof p.isHit === "boolean"
+            && Number.isFinite(p.date)
+            && Number.isFinite(p.scriptTime) && p.scriptTime >= 0;
+    }
 
-    async validate(strR, strX = "0", listY = [0]) {
-        const Y_VALUES = [-4, -3, -2, -1, 0, 1, 2, 3, 4];
-        let x;
+    async validate(strR, strListX = ["0"], strY = "0") {
         let errStr = '';
-        let fieldSet = document.getElementById("data-y");
-        if (listY.length !== 0) {
+        let fieldSet = document.getElementById("data-x");
 
-            listY = listY.map(y => +y);
-            for (let y of listY) {
-                if (!Y_VALUES.includes(y)) {
-                    errStr += `${y} is outside the definition`;
+        if (strListX.length !== 0) {
+
+            let listX = strListX.map(x => +x);
+
+            for (let x of listX) {
+                if (!this.X_VALUES.includes(x)) {
+                    errStr += `x=${x} is outside the definition`;
                     showErrMessage(fieldSet, errStr);
                     throw new TypeError(errStr);
                 }
             }
 
-
+            let y;
             fieldSet = document.querySelector("form label");
-            if (typeof strX === "string") {
-                if (Number.isFinite(Number(strX)) && strX !== "") {
-                    x = +strX;
-                    if (-5 > x || x > 5) {
-                        errStr = `x=${x} is outside the definition`;
+            if (typeof strY === "string") {
+                if (Number.isFinite(Number(strY)) && strY !== "") {
+                    y = +strY;
+                    if (this.Y_MIN > y || y > this.Y_MAX) {
+                        errStr = `y=${y} is outside the definition`;
                         showErrMessage(fieldSet, errStr);
                         throw new TypeError(errStr);
                     }
 
                 } else {
-                    errStr = `x=${strX} cannot be converted to number`;
+                    errStr = `y=${strY} cannot be converted to number`;
                     showErrMessage(fieldSet, errStr);
                     throw new TypeError(errStr);
                 }
 
             } else {
-                errStr = `x=${strX} must be a string`;
+                errStr = `y=${strY} must be a string`;
                 showErrMessage(fieldSet, errStr);
                 throw new TypeError(errStr);
             }
 
-            strR = this.parseR(strR);
+            let r = this.parseR(strR);
 
-            return [x, listY, strR];
+            return [listX, y, r];
 
         } else {
             showErrMessage(fieldSet, "At least one option must be chosen");
-            throw new EmptyError("listY");
+            throw new EmptyError("listX");
         }
     }
 
     parseR(strR) {
         if (Number.isFinite(Number(strR)) && strR !== "") {
             strR = +strR;
-            const R_VALUES = [1, 1.5, 2, 2.5, 3];
             let errStr = '';
-            if (!R_VALUES.includes(strR)) {
-                errStr += `${strR} is outside the definition`;
+            if (!this.R_VALUES.includes(strR)) {
+                errStr += `r=${strR} is outside the definition`;
                 showErrMessage(document.getElementById("data-r"), errStr);
                 throw new DefinitionError(strR);
             }
             return strR;
-        } else throw new TypeError(`${strR} is not a number`);
+        } else throw new TypeError(`r=${strR} is not a number`);
 
     }
 
@@ -359,7 +461,7 @@ class Canvas {
 
     savePoints() {
         try {
-            localStorage.setItem("points-1", JSON.stringify(this.points_pool));
+            localStorage.setItem(this.localStoragePoolName, JSON.stringify(this.points_pool));
         } catch (e) {
             console.error("Unable to save", e);
         }
@@ -384,7 +486,7 @@ class Canvas {
 
     loadPoints() {
         try {
-            const raw = localStorage.getItem("points-1");
+            const raw = localStorage.getItem(this.localStoragePoolName);
             if (raw === null) {
                 return [];
             }
@@ -392,18 +494,33 @@ class Canvas {
             if (!Array.isArray(data)) {
                 return [];
             }
-            return data
-                .filter(p => Number.isFinite(p.x) && Number.isFinite(p.y) && Number.isFinite(p.r))
-                .map(p => new Point(p.x, p.y, p.r, p.time));
+            const valid = data.filter(p => this.isValidStoredPoint(p));
+
+            return valid.map(p => Point.from(p.x, p.y, p.r, p.isHit, p.date, p.scriptTime));
         } catch (error) {
             console.error(error);
             return [];
         }
     }
 
+    async send(listX, y, r){
+        let requestPoints = [];
+        for (let x of listX) {
+            requestPoints.push(new Point(x,y,r))
+        }
+        return await fetch("/fcgi-bin/", {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json;charset=utf-8'
+            },
+            body: JSON.stringify(new PointWrapper(requestPoints))
+        });
+    }
+
 }
 
 class ResultTable {
+    workingTimeMultiplier = 1_000_000;
     constructor(points) {
         this.tbody = document.querySelector("#result-table tbody");
         points.forEach(p => this.addPoint(p));
@@ -416,7 +533,8 @@ class ResultTable {
             point.y,
             point.r,
             null,
-            new Date(point.time).toLocaleString("ru-RU"),
+            new Date(point.date).toLocaleString("ru-RU"),
+            +(point.scriptTime / this.workingTimeMultiplier).toFixed(3),
         ];
 
         for (let value of pointData) {
@@ -426,7 +544,7 @@ class ResultTable {
             }
             row.append(td);
         }
-        row.querySelector("td:nth-child(4)").classList.add(point.isHit() ? "hit" : "miss");
+        row.querySelector("td:nth-child(4)").classList.add(point.isHit ? "hit" : "miss");
         this.tbody.prepend(row);
     };
 

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Configuration status="WARN" shutdownHook="disable">
+
+    <Appenders>
+        <File name="FileInfo" fileName="/logs/info.log" append="true">
+            <LevelRangeFilter minLevel="INFO" maxLevel="INFO" onMatch="ACCEPT" onMismatch="DENY"/>
+            <PatternLayout pattern="[%level] %msg%n"/>
+        </File>
+
+        <File name="FileWarn" fileName="/logs/warn.log" append="true">
+            <LevelRangeFilter minLevel="WARN" maxLevel="WARN" onMatch="ACCEPT" onMismatch="DENY"/>
+            <PatternLayout pattern="%d{yyyy-MM-dd HH:mm:ss} [%level] %msg%n"/>
+        </File>
+    </Appenders>
+
+    <Loggers>
+        <Root level="INFO">
+            <AppenderRef ref="FileWarn"/>
+            <AppenderRef ref="FileInfo"/>
+        </Root>
+    </Loggers>
+
+</Configuration>

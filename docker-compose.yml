@@ -1,9 +1,13 @@
 services:
   fcgi:
     build: ./fcgi
+    volumes:
+      - ./logs/fcgi/:/logs
   web:
     build: ./web
     ports:
       - "1010:80"
+    volumes:
+      - ./web/src:/usr/local/apache2/htdocs:ro
     depends_on:
       - fcgi

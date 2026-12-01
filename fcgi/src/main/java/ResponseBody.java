@@ -3,7 +3,6 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import java.time.Instant;
 
 public class ResponseBody extends IResponseBody {
-    @JsonProperty("is_hit")
     private boolean isHit;
     private int x;
     private double y;
@@ -19,6 +18,8 @@ public class ResponseBody extends IResponseBody {
         this.x = x;
         this.y = y;
     }
+
+
 
     public boolean isHit() {
         return isHit;

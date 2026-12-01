@@ -4,7 +4,6 @@ import java.time.Instant;
 
 public abstract class IResponseBody {
     private Instant date;
-    @JsonProperty("working_time")
     private long workingTime;
 
     public String toJsonString(){
