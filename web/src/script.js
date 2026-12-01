@@ -508,15 +508,84 @@ class Canvas {
         for (let x of listX) {
             requestPoints.push(new Point(x, y, r));
         }
-        return await fetch("/fcgi-bin/", {
-            method: 'POST',
+
+        return AjaxHandler.jQueryHandler(new PointWrapper(requestPoints));
+    }
+
+}
+
+class AjaxHandler {
+    static URL = "/fcgi-bin/";
+    static method = "POST";
+    static contentType = "application/json;charset=utf-8";
+
+    static async fetchHandle(pointWrapper) {
+        return await fetch(this.URL, {
+            method: this.method,
             headers: {
-                'Content-Type': 'application/json;charset=utf-8',
+                'Content-Type': this.contentType,
             },
-            body: JSON.stringify(new PointWrapper(requestPoints)),
+            body: JSON.stringify(pointWrapper),
+        });
+    }
+    static toResponse(status, statusText, headers, body) {
+        return new Response(body, {
+            status: status,
+            statusText: statusText,
+            headers: headers,
         });
     }
 
+    static parseHeaders(rawHeaders) {
+        const headers = new Headers();
+        (rawHeaders ?? "")
+            .trim()
+            .split(/\r?\n/)
+            .filter(line => line.includes(":"))
+            .forEach(line => {
+                const i = line.indexOf(":");
+                headers.append(line.slice(0, i).trim(), line.slice(i + 1).trim());
+            });
+        return headers;
+    }
+
+    static xhrHandle(pointWrapper) {
+        return new Promise(resolve => {
+            let xhr = new XMLHttpRequest();
+            xhr.open(this.method, this.URL);
+            xhr.responseType = "text";
+            xhr.setRequestHeader("Content-type", this.contentType);
+
+            xhr.onload = () => resolve(this.toResponse(
+                xhr.status, xhr.statusText,
+                this.parseHeaders(xhr.getAllResponseHeaders()),
+                xhr.response));
+
+            xhr.send(JSON.stringify(pointWrapper));
+        });
+    }
+
+    static async jQueryHandler(pointWrapper) {
+        const jqXHR = $.ajax({
+            url: this.URL,
+            method: this.method,
+            contentType: this.contentType,
+            data: JSON.stringify(pointWrapper),
+            dataType: "text",
+        });
+        try {
+            await jqXHR;
+        } catch (e) {
+            if (jqXHR.status === 0) {
+                throw new TypeError("Network request failed");
+            }
+        }
+
+        return this.toResponse(
+            jqXHR.status, jqXHR.statusText,
+            this.parseHeaders(jqXHR.getAllResponseHeaders()),
+            jqXHR.responseText);
+    };
 }
 
 class ResultTable {
