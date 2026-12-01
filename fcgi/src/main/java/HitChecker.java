@@ -1,7 +1,6 @@
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
-import java.util.stream.Collectors;
 
 public class HitChecker {
 
@@ -34,6 +33,7 @@ public class HitChecker {
     }
 
     // большая часть проверок на тип отпадает из-за JSON парсера
+    @SuppressWarnings("unused")
     public static HashMap<String, Number> validate(String rawX, String rawY, String rawR) throws ValidateException{
         int x;
         try{

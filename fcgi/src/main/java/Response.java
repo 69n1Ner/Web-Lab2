@@ -13,14 +13,17 @@ public class Response {
         this.status = status;
     }
 
+    @SuppressWarnings("unused")
     public void setContentLength(String string) {
         this.contentLength = string.getBytes(StandardCharsets.UTF_8).length;
     }
 
+    @SuppressWarnings("unused")
     public void setBody(String body) {
         this.body = body;
     }
 
+    @SuppressWarnings("unused")
     public void setStatus(int status) {
         this.status = status;
     }

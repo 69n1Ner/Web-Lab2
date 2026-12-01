@@ -44,7 +44,8 @@ class DefinitionError extends Error {
 }
 
 class PointWrapper {
-    name = "points"
+    name = "points";
+
     constructor(points) {
         this.points = points;
     }
@@ -54,6 +55,7 @@ class Point {
     date;
     scriptTime;
     isHit;
+
     constructor(x, y, r) {
         this.x = x;
         this.y = y;
@@ -61,7 +63,7 @@ class Point {
     }
 
     static from(x, y, r, hit, date, scriptTime) {
-        let point = new Point(x,y,r);
+        let point = new Point(x, y, r);
         return point.setDate(date).setScriptTime(scriptTime).setHit(hit);
     }
 
@@ -76,12 +78,12 @@ class Point {
         const x = this.x;
         const y = this.y;
 
-        if (x >= 0 && y<= 0){
+        if (x >= 0 && y <= 0) {
             return x - y <= r;
-        }else if (x <= 0 && y >= 0){
-            return x*x + y*y <= (r/2) * (r/2);
+        } else if (x <= 0 && y >= 0) {
+            return x * x + y * y <= (r / 2) * (r / 2);
         } else if (x <= 0 && y <= 0) {
-            return x >= -r && y >= -r/2;
+            return x >= -r && y >= -r / 2;
         } else return false;
 
     }
@@ -108,6 +110,7 @@ class Canvas {
     R_VALUES = [1, 1.5, 2, 2.5, 3];
     Y_MIN = -5;
     Y_MAX = 3;
+
     constructor(canvas) {
         this.SIZE = canvas.width;
         this.CENTER = this.SIZE / 2;
@@ -124,7 +127,7 @@ class Canvas {
             button.classList.add('toggle-off');
             button.addEventListener('click', (e) => {
                 this.toggleButton(e.target);
-            })
+            });
         }
 
         form.addEventListener('submit', (event) => {
@@ -142,7 +145,7 @@ class Canvas {
             this.validate(strR, listX, strY)
                 .then(data => this.send(...data))
                 .then(response => this.createPointsFromResponse(response))
-                .then(([points,r]) => {
+                .then(([points, r]) => {
                     this.table.addPoints(points);
                     this.redraw(canvas, r, this.points_pool);
                 })
@@ -159,12 +162,12 @@ class Canvas {
     }
 
     toggleButton(button) {
-        if ( button.classList.contains("toggle-on")) {
-            button.classList.toggle("toggle-on",false);
-            button.classList.toggle("toggle-off",true);
+        if (button.classList.contains("toggle-on")) {
+            button.classList.toggle("toggle-on", false);
+            button.classList.toggle("toggle-off", true);
         } else {
-            button.classList.toggle("toggle-on",true);
-            button.classList.toggle("toggle-off",false);
+            button.classList.toggle("toggle-on", true);
+            button.classList.toggle("toggle-off", false);
         }
     }
 
@@ -330,18 +333,15 @@ class Canvas {
         return true;
     }
 
-    createPointsFromJson(json) {
-
-    }
     // note возможно поправить
     async createPointsFromResponse(response) {
         let obj = await response.json();
 
 
         let resultPoints = [];
-        let resultR ;
+        let resultR;
         for (let rawPoint of obj.points) {
-            if (!resultR) resultR = rawPoint.r
+            if (!resultR) resultR = rawPoint.r;
             resultPoints.push(Point.from(
                 rawPoint.x,
                 rawPoint.y,
@@ -352,7 +352,7 @@ class Canvas {
         }
         this.points_pool.push(...resultPoints);
         this.savePoints();
-        return [resultPoints,resultR];
+        return [resultPoints, resultR];
     }
 
     async createPoints(listX, y, r) {
@@ -503,17 +503,17 @@ class Canvas {
         }
     }
 
-    async send(listX, y, r){
+    async send(listX, y, r) {
         let requestPoints = [];
         for (let x of listX) {
-            requestPoints.push(new Point(x,y,r))
+            requestPoints.push(new Point(x, y, r));
         }
         return await fetch("/fcgi-bin/", {
             method: 'POST',
             headers: {
-                'Content-Type': 'application/json;charset=utf-8'
+                'Content-Type': 'application/json;charset=utf-8',
             },
-            body: JSON.stringify(new PointWrapper(requestPoints))
+            body: JSON.stringify(new PointWrapper(requestPoints)),
         });
     }
 
@@ -521,6 +521,7 @@ class Canvas {
 
 class ResultTable {
     workingTimeMultiplier = 1_000_000;
+
     constructor(points) {
         this.tbody = document.querySelector("#result-table tbody");
         points.forEach(p => this.addPoint(p));

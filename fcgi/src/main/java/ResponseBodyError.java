@@ -1,5 +1,3 @@
-import java.time.Instant;
-
 public class ResponseBodyError extends IResponseBody {
     private String error;
 
@@ -7,14 +5,12 @@ public class ResponseBodyError extends IResponseBody {
         this.error = error;
     }
 
-    public ResponseBodyError(long date, String error, Instant workingTime) {
-        this.error = error;
-    }
-
+    @SuppressWarnings("unused")
     public String getError() {
         return error;
     }
 
+    @SuppressWarnings("unused")
     public void setError(String error) {
         this.error = error;
     }

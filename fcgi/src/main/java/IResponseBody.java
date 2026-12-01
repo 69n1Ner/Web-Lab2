@@ -1,5 +1,3 @@
-import com.fasterxml.jackson.annotation.JsonProperty;
-
 import java.time.Instant;
 
 public abstract class IResponseBody {
@@ -18,10 +16,12 @@ public abstract class IResponseBody {
         this.workingTime = workingTime;
     }
 
+    @SuppressWarnings("unused")
     public Instant getDate() {
         return date;
     }
 
+    @SuppressWarnings("unused")
     public long getWorkingTime() {
         return workingTime;
     }

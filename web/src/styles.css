@@ -1,7 +1,7 @@
 body {
     font-family: "Cambria Math", serif;
     display: grid;
-    grid-template-rows: auto 1fr ;
+    grid-template-rows: auto 1fr;
     min-height: calc(100vh - 16px);
     gap: 4px 0;
 }
@@ -13,7 +13,7 @@ body {
     padding: 8px 0;
 }
 
-.cap p{
+.cap p {
     text-align: right;
 }
 
@@ -23,10 +23,11 @@ body {
     text-align: center;
 }
 
-.bottom a:visited{
+.bottom a:visited {
     color: #5c835c;
 }
-.bottom a:hover{
+
+.bottom a:hover {
     color: #69dc00;
 }
 
@@ -34,7 +35,7 @@ body {
     margin: 0 4px;
 }
 
-.hit::after{
+.hit::after {
     content: "✔";
     color: green;
 }
@@ -60,11 +61,11 @@ body {
     background-color: #a1c8fb;
 }
 
-#result-table{
+#result-table {
     border-collapse: collapse;
 }
 
-#table-wrapper{
+#table-wrapper {
     grid-area: table;
     overflow: auto;
     justify-self: start;
@@ -86,7 +87,7 @@ body {
     place-self: center;
 }
 
-#graph-form{
+#graph-form {
     grid-area: form;
     place-self: center;
     display: grid;
@@ -111,15 +112,19 @@ body {
 legend {
     background-color: #a1c8fb;
     padding: 3px 6px;
-    /*text-align: center;*/
+    text-align: center;
 }
 
+
+.negative,
+.positive,
 .zero {
     display: grid;
-    align-content: center;
+    place-content: center;
+    gap: 3px;
 }
 
-fieldset{
+fieldset {
     border: none;
     display: grid;
     grid-template-columns: repeat(3, 35px);
@@ -144,10 +149,15 @@ button {
     padding: 6px 10px;
 }
 
-.toggle-on{
-    background-color: #69dc00;
+.toggle-off,
+.toggle-on {
+    box-shadow: none;
 }
 
-.toggle-off{
-    background-color: darkred;
+.toggle-on {
+    background-color: #99d167;
+}
+
+.toggle-off {
+    background-color: #daaa87;
 }
